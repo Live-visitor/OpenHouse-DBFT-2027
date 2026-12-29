@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Blocks to Riches: Live Board</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#fff;font-family:'Courier New',monospace;font-weight:bold;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 36px;background:#111a2b;border-bottom:6px solid #f6c744}
+h1{margin:0;color:#f6c744;font-size:clamp(28px,4vw,56px);text-shadow:4px 4px 0 #000}
+.sub{color:#9ae6b4;font-size:clamp(14px,1.6vw,24px)}
+main{flex:1;display:grid;grid-template-columns:1.2fr 1.2fr 0.9fr;gap:24px;padding:24px 36px}
+.col{background:#16202e;border:5px solid #2d3b52;padding:18px}
+.col h2{margin:0 0 12px;color:#63b3ed;font-size:clamp(18px,2vw,30px)}
+.row{display:flex;justify-content:space-between;font-size:clamp(16px,2vw,32px);padding:6px 0;border-top:2px solid #0006}
+.row:nth-child(2){color:#ffd76a}.row:nth-child(3){color:#e2e8f0}.row:nth-child(4){color:#e0a370}
+.dim{color:#718096}
+#qr{background:#fff;padding:10px;width:100%;max-width:300px;margin:0 auto 12px;display:block}
+#qr svg,#qr img{width:100%;height:auto;display:block}
+.stat{font-size:clamp(14px,1.5vw,22px);margin:6px 0}
+#news div{font-size:clamp(13px,1.3vw,20px);margin:6px 0;color:#ffe9a8;border-left:6px solid #f6c744;padding-left:8px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<header><div><h1>FROM BLOCKS TO RICHES</h1><div class="sub">Blockchain SIG Open House: Mine. Swap. Spend.</div></div><div class="sub" id="top"></div></header>
+<main>
+  <div class="col"><h2>RICHEST PLAYERS</h2><div id="worth"></div></div>
+  <div class="col"><h2>TOP MINERS</h2><div id="mining"></div></div>
+  <div class="col center"><h2>SCAN TO PLAY</h2><div id="qr"></div><div class="stat dim" id="url"></div><div class="stat" id="stats"></div><h2 style="margin-top:16px">NEWS</h2><div id="news" style="text-align:left"></div></div>
+</main>
+<script>
+const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fetch('/qr.svg').then(r=>r.ok?r.text():'').then(t=>{document.getElementById('qr').innerHTML=t||'<span style="color:#000">QR unavailable</span>'});
+fetch('/info').then(r=>r.json()).then(i=>{document.getElementById('url').textContent=i.url});
+const newsEl=document.getElementById('news');const feed=[];
+function addNews(t){feed.unshift(t);feed.length=Math.min(feed.length,5);newsEl.innerHTML=feed.map(x=>`<div>${esc(x)}</div>`).join('')}
+function connect(){
+  const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
+  ws.onopen=()=>ws.send(JSON.stringify({type:'spectate'}));
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='lb'){const lb=m.lb;
+      document.getElementById('worth').innerHTML=lb.worth.map((r,i)=>`<div class="row"><span>${i+1}. ${esc(r.name)}</span><span>${fmt(r.value)}</span></div>`).join('')||'<div class="dim">Waiting for players...</div>';
+      document.getElementById('mining').innerHTML=lb.mining.map((r,i)=>`<div class="row"><span>${i+1}. ${esc(r.name)}</span><span>${fmt(r.earned)}</span></div>`).join('')||'<div class="dim">Nobody has mined yet</div>';
+      document.getElementById('stats').innerHTML=`${lb.online} online<br>${lb.players} players<br>Block height ${lb.height}<br>${fmt(lb.txTotal)} transactions`;
+      document.getElementById('top').textContent=`${lb.online} online`;
+    }
+    if(m.type==='news')addNews(m.text);
+  };
+  ws.onclose=()=>setTimeout(connect,1500);
+}
+connect();
+</script>
+</body>
+</html>

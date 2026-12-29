@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Blocks to Riches: Admin</title>
+<style>
+body{background:#1d1d1f;color:#fff;font-family:'Courier New',monospace;font-weight:bold;max-width:980px;margin:0 auto;padding:16px}
+h1{color:#f6c744}h3{color:#63b3ed;margin-bottom:6px}
+input,select,button{font-family:inherit;font-weight:bold;font-size:15px;padding:8px;margin:3px;border:3px solid #000}
+input,select{background:#111;color:#fff;border-color:#555}
+button{background:#3fae2a;color:#fff;cursor:pointer}button.red{background:#d94a3d}
+.box{background:#2b2b30;border:3px solid #000;padding:10px;margin-bottom:12px}
+#log{color:#9ae6b4;min-height:20px}
+</style>
+</head>
+<body>
+<h1>Admin</h1>
+<div class="box"><input id="key" type="password" placeholder="Admin key" style="width:70%"><div class="dim" style="color:#a9afba;font-weight:normal;font-size:12px">Set with the ADMIN_KEY environment variable. Default is "blockchain".</div></div>
+<div class="box"><h3>Announce to all players</h3><input id="text" maxlength="140" placeholder="Message" style="width:80%"><button onclick="cmd({cmd:'announce',text:v('text')})">Send</button></div>
+<div class="box"><h3>Market event</h3>
+<select id="res"><option>sand</option><option>coal</option><option>iron</option><option>gold</option><option>diamond</option></select>
+<button onclick="cmd({cmd:'event',res:v('res'),kind:'surge'})">Demand surge</button>
+<button onclick="cmd({cmd:'event',res:v('res'),kind:'flood'})">Supply flood</button></div>
+<div class="box"><h3>Danger zone</h3><button class="red" onclick="if(confirm('Delete ALL players, balances, NFTs and the ledger?'))cmd({cmd:'reset'})">Reset the whole game</button></div>
+<div class="box"><h3>Registrations and quest status</h3><button onclick="loadRegs()">Refresh table</button> <button onclick="csv()">Download CSV</button><div style="overflow:auto"><table id="regs" style="border-collapse:collapse;font-size:13px;margin-top:8px"></table></div></div>
+<div id="log"></div>
+<script>
+function csv(){location.href='/admin/registrations.csv?key='+encodeURIComponent(v('key'))}
+async function loadRegs(){const r=await fetch('/admin/registrations.json?key='+encodeURIComponent(v('key')));const t=document.getElementById('regs');if(!r.ok){t.innerHTML='<tr><td>Wrong admin key</td></tr>';return}
+const rows=await r.json();const P=['mine','exchange','spend'];const e=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+t.innerHTML='<tr>'+['Username','Name typed','Mining','Exchange','Spend','Spent via','Quest'].map(h=>'<th style="border:1px solid #555;padding:4px">'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+[e(r.username),e(r.fullName)].concat(P.map(k=>r.parts[k]?'&#10003;':'-'),[e(r.spendVia||'-'),r.complete?'COMPLETE':'in progress']).map(c=>'<td style="border:1px solid #555;padding:4px">'+c+'</td>').join('')+'</tr>').join('')}
+const v=id=>document.getElementById(id).value;
+document.getElementById('key').value=new URLSearchParams(location.search).get('key')||sessionStorage.getItem('k')||'';
+let ws;function connect(){ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`);
+ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='toast')document.getElementById('log').textContent=m.text};ws.onclose=()=>setTimeout(connect,1500)}
+connect();
+function cmd(o){sessionStorage.setItem('k',v('key'));if(ws.readyState===1)ws.send(JSON.stringify({type:'admin',key:v('key'),...o}))}
+</script>
+</body>
+</html>

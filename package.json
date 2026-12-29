@@ -1,0 +1,15 @@
+{
+  "name": "blockchain-tycoon",
+  "version": "1.0.0",
+  "description": "Minecraft-style blockchain simulation game for the Blockchain SIG Open House. Educational only, no real money or crypto.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  }
+}
